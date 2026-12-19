@@ -2,7 +2,7 @@
 
 An interactive public transport delay analytics and machine learning forecasting web application built on a 2,000-trip transit dataset. **RoutePulse** combines exploratory analytics, in-browser regression and classification models, scenario simulation, and a grounded AI Risk Advisor.
 
-**Live Demo:** [RoutePulse Web App](https://ais-pre-npclk4bkznmurxgiuzpjfx-732983004422.asia-northeast1.run.app)
+**Live Demo:** https://routepluse-199569215912.asia-southeast1.run.app
 
 ---
 
@@ -40,7 +40,7 @@ All models are trained directly on the 2,000-trip dataset inside `src/lib/mlEngi
 
 ## Dataset Overview
 
-- **File:** `public/assets/aistudio/public_transport_delays_30ddd3ee.csv`
+- **File:** `public_transport_delays_30ddd3ee.csv`
 - **Size:** 2,000 trips (`2023-01-01` to `2023-01-22`), 24 columns
 - **Coverage:** 20 routes, 50 stations, 4 transport modes (`Bus`, `Metro`, `Train`, `Tram`)
 - **Feature Groups:**
@@ -64,10 +64,8 @@ All models are trained directly on the 2,000-trip dataset inside `src/lib/mlEngi
 ## Project Structure
 
 ```text
-├── public/
-│   ├── assets/aistudio/
-│   │   └── public_transport_delays_30ddd3ee.csv   # 2,000-trip transit dataset
-│   └── favicon.ico
+├── Dataset/
+│   ├── public_transport_delays_30ddd3ee.csv  # 2,000-trip transit dataset
 ├── src/
 │   ├── components/
 │   │   ├── AdvisorDrawer.tsx                      # AI Risk Advisor slide-over panel
@@ -116,8 +114,6 @@ cp .env.example .env
 # 3. Start the development server
 npm run dev
 ```
-
-Open `http://localhost:3000`.
 
 ### Available Scripts
 
