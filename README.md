@@ -2,7 +2,7 @@
 
 An interactive public transport delay analytics and machine learning forecasting web application built on a 2,000-trip transit dataset. **RoutePulse** combines exploratory analytics, in-browser regression and classification models, scenario simulation, and a grounded AI Risk Advisor.
 
-**Live Demo:** https://routepluse.ai.studio/
+**Live Demo:** https://routepulse-aipredictor.ai.studio
 
 ---
 
