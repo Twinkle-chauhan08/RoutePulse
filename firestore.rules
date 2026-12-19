@@ -1,0 +1,193 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Shared Primitives
+    // ------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ------------------------------------------------------------------
+    // Entity Validators
+    // ------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPredictionLog(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'label', 'transportType', 'routeId', 'originStation', 'destinationStation',
+        'weatherCondition', 'eventType', 'trafficCongestion', 'precipitationMm', 'eventAttendance',
+        'peakHour', 'holiday', 'weekday', 'season', 'modelName', 'predictedDelayMin',
+        'delayProbability', 'riskLevel', 'includeDepartureDelay', 'departureDelayMin', 'createdAt'
+      ])
+        && data.keys().hasOnly([
+        'userId', 'label', 'transportType', 'routeId', 'originStation', 'destinationStation',
+        'weatherCondition', 'eventType', 'trafficCongestion', 'precipitationMm', 'eventAttendance',
+        'peakHour', 'holiday', 'weekday', 'season', 'modelName', 'predictedDelayMin',
+        'delayProbability', 'riskLevel', 'includeDepartureDelay', 'departureDelayMin', 'createdAt'
+      ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 120
+        && data.transportType is string && data.transportType in ['Bus', 'Metro', 'Train', 'Tram']
+        && isValidId(data.routeId) && data.routeId.size() <= 32
+        && isValidId(data.originStation) && data.originStation.size() <= 32
+        && isValidId(data.destinationStation) && data.destinationStation.size() <= 32
+        && data.weatherCondition is string && data.weatherCondition in ['Clear', 'Cloudy', 'Fog', 'Rain', 'Snow', 'Storm']
+        && data.eventType is string && data.eventType in ['None', 'Concert', 'Festival', 'Parade', 'Protest', 'Sports']
+        && data.trafficCongestion is number && data.trafficCongestion >= 0 && data.trafficCongestion <= 100
+        && data.precipitationMm is number && data.precipitationMm >= 0 && data.precipitationMm <= 100
+        && data.eventAttendance is number && data.eventAttendance >= 0 && data.eventAttendance <= 200000
+        && data.peakHour is bool
+        && data.holiday is bool
+        && data.weekday is int && data.weekday >= 0 && data.weekday <= 6
+        && data.season is string && data.season in ['Winter', 'Spring', 'Summer', 'Autumn']
+        && data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 64
+        && data.predictedDelayMin is number && data.predictedDelayMin >= -30 && data.predictedDelayMin <= 120
+        && data.delayProbability is number && data.delayProbability >= 0 && data.delayProbability <= 1
+        && data.riskLevel is string && data.riskLevel in ['Low', 'Moderate', 'High']
+        && data.includeDepartureDelay is bool
+        && data.departureDelayMin is number && data.departureDelayMin >= -20 && data.departureDelayMin <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMitigationTask(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'title', 'routeId', 'transportType', 'priority', 'status', 'notes', 'createdAt', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+        'userId', 'title', 'routeId', 'transportType', 'priority', 'status', 'notes', 'createdAt', 'updatedAt'
+      ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && isValidId(data.routeId) && data.routeId.size() <= 32
+        && data.transportType is string && data.transportType in ['Bus', 'Metro', 'Train', 'Tram']
+        && data.priority is string && data.priority in ['Low', 'Medium', 'High']
+        && data.status is string && data.status in ['monitoring', 'in_progress', 'resolved']
+        && data.notes is string && data.notes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} — Isolated PII profile
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'email', 'updatedAt']);
+
+      allow delete: if false;
+
+      // ----------------------------------------------------------------
+      // /users/{userId}/predictions/{predictionId}
+      // ----------------------------------------------------------------
+      match /predictions/{predictionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(predictionId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(predictionId)
+          && isValidPredictionLog(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(predictionId)
+          && existing().userId == request.auth.uid;
+      }
+
+      // ----------------------------------------------------------------
+      // /users/{userId}/actions/{actionId}
+      // ----------------------------------------------------------------
+      match /actions/{actionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(actionId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(actionId)
+          && isValidMitigationTask(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(actionId)
+          && isValidMitigationTask(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'routeId', 'transportType', 'priority', 'status', 'notes', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(actionId)
+          && existing().userId == request.auth.uid;
+      }
+    }
+  }
+}

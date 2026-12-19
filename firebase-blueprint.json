@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile storing Google identity metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "displayName", "photoURL", "createdAt", "updatedAt"]
+    },
+    "PredictionLog": {
+      "title": "PredictionLog",
+      "description": "Saved ML arrival delay prediction scenario generated from the loaded transit CSV dataset.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 120 },
+        "transportType": { "type": "string", "enum": ["Bus", "Metro", "Train", "Tram"] },
+        "routeId": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "originStation": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "destinationStation": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weatherCondition": { "type": "string", "enum": ["Clear", "Cloudy", "Fog", "Rain", "Snow", "Storm"] },
+        "eventType": { "type": "string", "enum": ["None", "Concert", "Festival", "Parade", "Protest", "Sports"] },
+        "trafficCongestion": { "type": "number" },
+        "precipitationMm": { "type": "number" },
+        "eventAttendance": { "type": "number" },
+        "peakHour": { "type": "boolean" },
+        "holiday": { "type": "boolean" },
+        "weekday": { "type": "integer" },
+        "season": { "type": "string", "enum": ["Winter", "Spring", "Summer", "Autumn"] },
+        "modelName": { "type": "string", "maxLength": 64 },
+        "predictedDelayMin": { "type": "number" },
+        "delayProbability": { "type": "number" },
+        "riskLevel": { "type": "string", "enum": ["Low", "Moderate", "High"] },
+        "includeDepartureDelay": { "type": "boolean" },
+        "departureDelayMin": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "label",
+        "transportType",
+        "routeId",
+        "originStation",
+        "destinationStation",
+        "weatherCondition",
+        "eventType",
+        "trafficCongestion",
+        "precipitationMm",
+        "eventAttendance",
+        "peakHour",
+        "holiday",
+        "weekday",
+        "season",
+        "modelName",
+        "predictedDelayMin",
+        "delayProbability",
+        "riskLevel",
+        "includeDepartureDelay",
+        "departureDelayMin",
+        "createdAt"
+      ]
+    },
+    "MitigationTask": {
+      "title": "MitigationTask",
+      "description": "Corridor mitigation card tracked across three draggable workflow columns.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "routeId": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "transportType": { "type": "string", "enum": ["Bus", "Metro", "Train", "Tram"] },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "status": { "type": "string", "enum": ["monitoring", "in_progress", "resolved"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "routeId",
+        "transportType",
+        "priority",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document storing Google identity information."
+    },
+    "/users/{userId}/predictions/{predictionId}": {
+      "schema": { "$ref": "#/entities/PredictionLog" },
+      "description": "Immutable owner-scoped prediction history logs generated from the CSV ML models."
+    },
+    "/users/{userId}/actions/{actionId}": {
+      "schema": { "$ref": "#/entities/MitigationTask" },
+      "description": "Owner-scoped corridor mitigation cards for the three-column draggable workflow board."
+    }
+  }
+}

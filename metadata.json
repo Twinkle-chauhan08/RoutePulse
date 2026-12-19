@@ -1,0 +1,8 @@
+{
+  "name": "RoutePluse",
+  "description": "Public transport delay intelligence and ML forecasting platform powered by your attached 2,000-trip CSV dataset, real in-browser regression and classification models, and an AI Risk Advisor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
